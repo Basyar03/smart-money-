@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8">
+<title>Smart Money</title>
+<meta name="claude:search" content="A Malay-language savings tracker. A person records money in and money out in ringgit, sets a savings goal, and watches a glass jar fill as they get closer. Bright yellow header, monthly summary and spending by category. Also known as a budget app, expense tracker, tabung or duit simpanan.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17150e);--ink:light-dark(#1d1a10,#f7f1dc);--sub:light-dark(#625c48,#bdb497);--band:light-dark(#ffcb2e,#4a3800);--line:light-dark(#ddd6c0,#423c2a);--red:light-dark(#c9271e,#ff8a7d);--in:light-dark(#0b6b57,#6fd6bb);--btn:light-dark(#1d1a10,#ffcb2e);--btnink:light-dark(#fff,#1d1a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:28px max(5vw,16px)}.wrap{max-width:1040px;margin:auto}
+h1{font-size:20px;margin:0;font-weight:800}h2{font-size:24px;line-height:1.15;margin:0 0 16px;font-weight:800}p{margin:0}
+button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:10px}
+input,select{width:100%;background:var(--bg);border:1.5px solid var(--sub);padding:8px 12px}
+button{background:none;border:1.5px solid currentColor;padding:8px 16px;font-weight:600;cursor:pointer}
+button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{display:block;font-weight:600;font-size:15px}label input,label select{margin-top:4px;font-weight:400}
+form{display:grid;gap:14px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.err{color:var(--red);font-weight:600}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--band)}.hero{display:grid;grid-template-columns:minmax(0,clamp(110px,31vw,240px)) minmax(0,1fr);gap:clamp(16px,5vw,64px);align-items:center;margin-top:14px}
+.hero svg{width:100%;display:block}#level{transition:transform .6s}
+#left{font-size:clamp(27px,7.4vw,56px);overflow-wrap:anywhere;line-height:1.05;font-weight:800;margin:4px 0 10px}
+#goalform{margin-top:20px;background:var(--bg);padding:18px;border-radius:14px;max-width:560px}#goalbtn{margin-top:14px}
+</style>
+<header class="band"><div class="wrap"><h1>Smart Money</h1>
+<div class="hero">
+<svg viewBox="0 0 200 240" role="img" aria-labelledby="jart"><title id="jart">Tabung simpanan</title>
+<defs><clipPath id="c"><path d="M46 52h108c0 16 26 20 26 48v104c0 16-10 26-26 26H46c-16 0-26-10-26-26V100c0-28 26-32 26-48z"/></clipPath></defs>
+<ellipse cx="104" cy="231" rx="86" ry="7" fill="#000" opacity=".16"/>
+<g clip-path="url(#c)"><rect width="200" height="240" fill="#fff" opacity=".62"/>
+<g id="level" style="transform:translateY(180px)"><rect y="50" width="200" height="200" fill="#d9372c"/><rect y="50" width="200" height="7" fill="#ff8b72"/><rect x="146" y="57" width="54" height="200" fill="#000" opacity=".13"/></g>
+<path d="M36 104v92" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/></g>
+<path d="M46 52h108c0 16 26 20 26 48v104c0 16-10 26-26 26H46c-16 0-26-10-26-26V100c0-28 26-32 26-48z" fill="none" stroke="#1d1a10" stroke-width="4"/>
+<rect x="38" y="26" width="124" height="27" rx="6" fill="#2b6fb3" stroke="#1d1a10" stroke-width="4"/><rect x="78" y="35" width="44" height="7" rx="3" fill="#1d1a10"/>
+<rect x="62" y="124" width="76" height="40" rx="8" fill="#fff" stroke="#1d1a10" stroke-width="3"/><text id="pct" x="100" y="152" text-anchor="middle" font-size="23" font-weight="800" fill="#1d1a10">0%</text></svg>
+<div><p id="gname">Baki sekarang</p><p id="left">RM0.00</p><p id="sub"></p><p id="pace"></p><button id="goalbtn">Tetapkan sasaran</button></div></div>
+<form id="goalform" hidden novalidate>
+<label>Simpan untuk apa?<input id="gn" maxlength="60" placeholder="Contoh: dana kecemasan"></label>
+<div class="two"><label>Sasaran (RM)<input id="ga" inputmode="decimal" autocomplete="off"></label><label>Tarikh sasaran<input id="gd" type="date"></label></div>
+<p class="err" id="gerr" role="alert"></p><div class="row"><button class="main">Simpan sasaran</button><button type="button" id="gx">Batal</button></div></form>
+</div></header>
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px clamp(24px,5vw,64px)}
+fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}fieldset label{position:relative}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;height:100%}fieldset span{display:grid;place-items:center;min-height:48px;border:1.5px solid var(--sub);border-radius:10px}
+fieldset input:checked+span{background:var(--btn);color:var(--btnink);border-color:var(--btn)}fieldset input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
+#amt{font-size:26px;font-weight:800;min-height:58px}
+.month{justify-content:space-between;margin-bottom:14px}.month h2{margin:0}.month button{width:46px;padding:0}
+.sum{display:grid;gap:4px;border-block:1.5px solid var(--line);padding:12px 0;margin-bottom:18px}.sum div{display:flex;justify-content:space-between;gap:12px}.sum b{font-size:19px}
+.bar{margin-bottom:12px}.bar div{display:flex;justify-content:space-between;gap:10px}.bar i{display:block;height:12px;background:var(--red);border-radius:3px;margin-top:3px;min-width:3px}
+#list{list-style:none;padding:0;margin:0}#list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1.5px solid var(--line)}
+#list b{overflow-wrap:anywhere}#list small{font-size:14px;color:var(--sub)}#list .plus{color:var(--in)}#list .acts{text-align:right}#list button{border:0;padding:0 8px;min-height:44px;font-size:15px;text-decoration:underline}
+footer{color:var(--sub);font-size:14px}#toast{position:fixed;inset:auto 16px 16px;max-width:420px;margin:auto;background:var(--btn);color:var(--btnink);border-radius:12px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center}#toast button{border:0;text-decoration:underline}
+</style>
+<main class="band"><div class="wrap cols">
+<section><h2 id="ftitle">Catat duit</h2><form id="f" novalidate>
+<fieldset aria-label="Jenis"><label><input type="radio" name="t" id="tout" value="out" checked><span>Duit keluar</span></label><label><input type="radio" name="t" id="tin" value="in"><span>Duit masuk</span></label></fieldset>
+<label>Jumlah (RM)<input id="amt" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+<label>Kategori<select id="cat"></select></label>
+<div class="two"><label>Nota<input id="note" maxlength="80" placeholder="Tak wajib"></label><label>Tarikh<input id="date" type="date" aria-describedby="dh"></label></div>
+<small id="dh">Kosongkan tarikh kalau hari ini.</small>
+<p class="err" id="err" role="alert"></p><div class="row"><button class="main" id="save" disabled>Simpan</button><button type="button" id="cancel" hidden>Batal</button></div></form></section>
+<section><div class="row month"><button id="prev" aria-label="Bulan sebelum">‹</button><h2 id="mname"></h2><button id="next" aria-label="Bulan selepas">›</button></div>
+<div class="sum"><div><span>Masuk</span><b id="sin"></b></div><div><span>Keluar</span><b id="sout"></b></div><div><span>Beza</span><b id="snet"></b></div></div>
+<div id="bars"></div><ul id="list"></ul><p id="empty"></p></section>
+</div></main>
+<footer class="band"><div class="wrap" id="where">Memuatkan rekod…</div></footer>
+<div id="toast" role="status" hidden><span></span><button id="undo">Batalkan</button></div>
+<script>{
+const $=i=>document.getElementById(i),KEY='smart-money-v1';
+const CATS={out:['Makanan','Pengangkutan','Bil','Sewa rumah','Barang rumah','Hiburan','Kesihatan','Lain-lain'],in:['Gaji','Bisnes','Hadiah','Baki awal','Lain-lain']};
+const BLN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+const ymd=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const rm=s=>(s<0?'-':'')+'RM'+(Math.abs(s)/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+// Semua jumlah disimpan dalam sen (nombor bulat).
+const sen=v=>{v=v.replace(/rm|\s/gi,'');v=/^\d+,\d{1,2}$/.test(v)?v.replace(',','.'):v.replace(/,/g,'');if(!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(v))return 0;const n=Math.round(+v*100);return n<=1e11?n:0};
+let data={},col=null,edit=null,gone=null,timer,view=ymd().slice(0,7);
+const local=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch{return false}};
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+async function put(id,v){
+  const old=data[id];if(v)data[id]=v;else delete data[id];draw();
+  try{if(col){v?await col.doc(id).set(v):await col.doc(id).delete()}else if(!keep())throw 0;return true}
+  catch{if(old)data[id]=old;else delete data[id];draw();$('err').textContent='Tak berjaya disimpan. Cuba lagi.';return false}
+}
+const txs=()=>Object.entries(data).filter(([k,v])=>k!=='goal'&&v&&Number.isFinite(v.s)&&typeof v.d==='string').map(([id,v])=>({id,...v}));
+function cats(){const t=$('tin').checked?'in':'out',c=$('cat').value;$('cat').replaceChildren(...CATS[t].map(x=>el('option',x)));if(CATS[t].includes(c))$('cat').value=c}
+function draw(){
+  const all=txs(),sum=(a,t)=>a.reduce((n,x)=>n+(x.t===t?x.s:0),0),bal=sum(all,'in')-sum(all,'out'),g=data.goal;
+  const p=g?Math.max(0,Math.min(100,Math.floor(bal/g.s*100))):0;
+  $('level').style.transform=`translateY(${180-p*1.78}px)`;$('pct').textContent=g?p+'%':'RM';
+  $('pace').textContent='';$('goalbtn').textContent=g?'Ubah sasaran':'Tetapkan sasaran';
+  if(!g){$('gname').textContent='Baki sekarang';$('left').textContent=rm(bal);$('sub').textContent='Tetapkan sasaran untuk nampak berapa lagi perlu disimpan.'}
+  else{const l=g.s-bal;$('gname').textContent=g.n||'Sasaran saya';$('left').textContent=l>0?rm(l)+' lagi':'Dah capai!';$('sub').textContent=`Baki ${rm(bal)} daripada sasaran ${rm(g.s)}`;
+    if(l>0&&g.d){const days=Math.round((new Date(g.d+'T00:00')-new Date(ymd()+'T00:00'))/864e5);
+      $('pace').textContent=days<0?'Tarikh sasaran dah lepas.':days<31?`${days} hari lagi.`:`Simpan lebih kurang ${rm(Math.ceil(l/(days/30.44)))} sebulan.`}}
+  const [y,m]=view.split('-');$('mname').textContent=BLN[m-1]+' '+y;
+  const mo=all.filter(x=>x.d.startsWith(view)).sort((a,b)=>b.d.localeCompare(a.d)||(b.at||0)-(a.at||0)),i=sum(mo,'in'),o=sum(mo,'out');
+  $('sin').textContent=rm(i);$('sout').textContent=rm(o);$('snet').textContent=rm(i-o);
+  const by={};mo.forEach(x=>{if(x.t==='out')by[x.c]=(by[x.c]||0)+x.s});
+  $('bars').replaceChildren(...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,s],_,a)=>{const b=el('div',null,'bar'),r=el('div'),l=el('i');r.append(el('span',c),el('span',rm(s)));l.style.width=s/a[0][1]*100+'%';b.append(r,l);return b}));
+  $('list').replaceChildren(...mo.map(x=>{const li=el('li'),w=el('div'),a=el('div',null,'acts');
+    w.append(el('b',x.n||x.c),el('br'),el('small',`${+x.d.slice(8)} ${BLN[m-1]}, ${x.c}`));
+    const e=el('button','Ubah'),d=el('button','Padam');e.onclick=()=>start(x);d.onclick=()=>drop(x);
+    a.append(el('b',(x.t==='in'?'+':'-')+rm(x.s),x.t==='in'?'plus':''),el('br'),e,d);li.append(w,a);return li}));
+  $('empty').textContent=mo.length?'':'Belum ada rekod bulan ini.';
+}
+function start(x){edit=x;$(x.t==='in'?'tin':'tout').checked=true;cats();$('cat').value=x.c;$('amt').value=(x.s/100).toFixed(2);$('note').value=x.n||'';$('date').value=x.d;$('ftitle').textContent='Ubah rekod';$('cancel').hidden=false;$('err').textContent='';$('amt').focus();$('ftitle').scrollIntoView({block:'start'})}
+function reset(){edit=null;$('amt').value=$('note').value=$('date').value=$('err').textContent='';$('ftitle').textContent='Catat duit';$('cancel').hidden=true}
+async function drop(x){const {id,...v}=x;if(!await put(id,null))return;if(edit?.id===id)reset();gone=[id,v];$('toast').firstChild.textContent='Rekod dipadam.';$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,8000)}
+$('undo').onclick=()=>{$('toast').hidden=true;if(gone)put(...gone);gone=null};
+$('tin').onchange=$('tout').onchange=cats;$('cancel').onclick=reset;
+$('f').onsubmit=async e=>{e.preventDefault();if($('save').disabled)return;$('err').textContent='';const s=sen($('amt').value);if(!s){$('err').textContent='Masukkan jumlah yang betul, contohnya 12.50.';$('amt').focus();return}
+  const v={t:$('tin').checked?'in':'out',s,c:$('cat').value,n:$('note').value.trim(),d:$('date').value||ymd(),at:edit?.at||Date.now()};
+  const id=edit?.id||'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  $('save').disabled=true;const ok=await put(id,v);$('save').disabled=false;if(ok){view=v.d.slice(0,7);reset();draw()}};
+$('goalbtn').onclick=()=>{const g=data.goal;$('gn').value=g?.n||'';$('ga').value=g?(g.s/100).toFixed(2):'';$('gd').value=g?.d||'';$('gerr').textContent='';$('goalform').hidden=false;$('gn').focus()};
+$('gx').onclick=()=>$('goalform').hidden=true;
+$('goalform').onsubmit=async e=>{e.preventDefault();if($('save').disabled){$('gerr').textContent='Rekod masih dimuatkan. Cuba sekejap lagi.';return}const s=sen($('ga').value);if(!s){$('gerr').textContent='Masukkan sasaran yang betul, contohnya 1000.';return}
+  if(await put('goal',{n:$('gn').value.trim(),s,d:$('gd').value}))$('goalform').hidden=true;else $('gerr').textContent='Tak berjaya disimpan. Cuba lagi.'};
+const step=n=>{const [y,m]=view.split('-').map(Number);view=ymd(new Date(y,m-1+n,1)).slice(0,7);draw()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+const useLocal=()=>{data=local();$('save').disabled=false;$('where').textContent='Rekod disimpan dalam browser ini sahaja. Kalau data browser dipadam, rekod pun hilang.';draw()};
+async function boot(){
+  if(!window.claude?.use)return useLocal();
+  // Dalam Claude: simpan dalam ruang peribadi pengguna. Kalau tak dapat, guna browser.
+  let done=false;const t=setTimeout(()=>{if(!done){done=true;useLocal()}},10000);
+  try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=db&&user&&await user.id();if(done)return;if(!id)throw 0;
+    const c=db.collection('data/users/'+id);
+    c.onSnapshot(async s=>{if(done&&!col)return;
+      if(!col){if(s.metadata?.fromCache)return;done=true;clearTimeout(t);col=c;$('save').disabled=false;$('where').textContent='Rekod disimpan dalam akaun Claude awak, dan hanya awak boleh nampak.';
+        data=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));draw();
+        const old=local();let ok=true;for(const k in old)if(!data[k])ok=await put(k,old[k])&&ok;if(ok)try{localStorage.removeItem(KEY)}catch{}
+        return}
+      data=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));draw()},()=>{if(!done){done=true;clearTimeout(t);useLocal()}});
+  }catch{if(!done){done=true;clearTimeout(t);useLocal()}}
+}
+cats();draw();boot();
+}</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f input,#f select').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
